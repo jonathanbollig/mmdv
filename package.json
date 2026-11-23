@@ -1,6 +1,6 @@
 {
   "name": "mmdv",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Minimal Obsidian-style live-preview markdown editor",
   "main": "main.js",
   "author": "Jonathan Bollig (https://github.com/jonathanbollig)",
