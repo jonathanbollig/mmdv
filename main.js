@@ -52,13 +52,15 @@ function createWindow(filePath) {
   win.webContents.on('context-menu', (e, params) => {
     const f = params.editFlags
     Menu.buildFromTemplate([
-      { role: 'cut', enabled: f.canCut },
+      { role: 'cut', enabled: f.canCut && !settings.readOnly },
       { role: 'copy', enabled: f.canCopy },
-      { role: 'paste', enabled: f.canPaste },
+      { role: 'paste', enabled: f.canPaste && !settings.readOnly },
       { type: 'separator' },
       { label: 'Toggle Quote', accelerator: 'Ctrl+Shift+Q', registerAccelerator: false,
-        click: () => win.webContents.send('toggle-quote') },
+        enabled: !settings.readOnly, click: () => win.webContents.send('toggle-quote') },
       { type: 'separator' },
+      { label: 'Read-Only Mode', type: 'checkbox', checked: settings.readOnly,
+        click: item => setReadOnly(item.checked) },
       { label: 'Open CSS Snippets Folder', click: openOwnSnippets },
     ]).popup({ window: win })
   })
@@ -72,7 +74,33 @@ function displayName(win) {
 }
 
 function updateTitle(win) {
-  win.setTitle(`${displayName(win)}${win.mmdv.dirty ? ' ●' : ''} — mmdv`)
+  win.setTitle(`${displayName(win)}${win.mmdv.dirty ? ' ●' : ''} — mmdv${settings.readOnly ? ' (read-only)' : ''}`)
+}
+
+// App settings, kept in settings.json in mmdv's config folder
+// (%APPDATA%\mmdv on Windows, ~/.config/mmdv on Linux).
+const settingsFile = () => path.join(app.getPath('userData'), 'settings.json')
+let settings = { readOnly: false }
+
+function loadSettings() {
+  try { settings = { ...settings, ...JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) } } catch {}
+}
+
+function saveSettings() {
+  try {
+    fs.mkdirSync(path.dirname(settingsFile()), { recursive: true })
+    fs.writeFileSync(settingsFile(), JSON.stringify(settings, null, 2) + '\n', 'utf8')
+  } catch (err) { console.error('mmdv: could not save settings:', err.message) }
+}
+
+// Read-only mode applies to every open window and is remembered across restarts.
+function setReadOnly(on) {
+  settings.readOnly = on
+  saveSettings()
+  for (const win of BrowserWindow.getAllWindows()) {
+    win.webContents.send('set-read-only', on)
+    updateTitle(win)
+  }
 }
 
 // Poll the file (survives editors that save by rename) and push external changes.
@@ -174,7 +202,7 @@ ipcMain.handle('open', e => {
   }
   win.mmdv.diskText = text
   watch(win)
-  return { text, filePath, dir: filePath ? path.dirname(filePath) : process.cwd(), css: snippetCSS(filePath) }
+  return { text, filePath, dir: filePath ? path.dirname(filePath) : process.cwd(), css: snippetCSS(filePath), readOnly: settings.readOnly }
 })
 
 ipcMain.handle('save', async (e, text, auto) => {
@@ -228,6 +256,7 @@ ipcMain.on('open-external', (e, url) => {
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null)
+  loadSettings()
   const files = filesFromArgv(process.argv)
   if (files.length === 0) createWindow(null)
   else files.forEach(createWindow)

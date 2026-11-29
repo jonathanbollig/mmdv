@@ -1,4 +1,4 @@
-import { EditorState, EditorSelection } from '@codemirror/state'
+import { EditorState, EditorSelection, Compartment } from '@codemirror/state'
 import { EditorView, keymap, drawSelection } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search'
@@ -20,7 +20,7 @@ const wrapPairs = {
 const wrapSelection = EditorView.inputHandler.of((view, from, to, text) => {
   const close = wrapPairs[text]
   const { state } = view
-  if (!close || state.selection.ranges.some(r => r.empty)) return false
+  if (!close || state.readOnly || state.selection.ranges.some(r => r.empty)) return false
   view.dispatch(state.changeByRange(range => ({
     changes: [{ from: range.from, insert: text }, { from: range.to, insert: close }],
     range: EditorSelection.range(range.anchor + text.length, range.head + text.length),
@@ -33,6 +33,7 @@ const wrapSelection = EditorView.inputHandler.of((view, from, to, text) => {
 // so the quote stays one block.
 function toggleQuote(view) {
   const { state } = view
+  if (state.readOnly) return false
   const lines = new Map()
   for (const r of state.selection.ranges) {
     for (let pos = r.from; ;) {
@@ -63,7 +64,7 @@ function imagePaste(ensureSaved) {
     paste(event, view) {
       const data = event.clipboardData
       const image = [...data.files].find(f => f.type.startsWith('image/'))
-      if (!image || data.types.includes('text/plain')) return false
+      if (!image || view.state.readOnly || data.types.includes('text/plain')) return false
       event.preventDefault()
       ;(async () => {
         if (!await ensureSaved(view)) return
@@ -77,6 +78,13 @@ function imagePaste(ensureSaved) {
     },
   })
 }
+
+// Read-only mode (right-click menu, remembered by main): no edits, and all
+// markdown stays rendered, like Obsidian's reading view.
+const readOnlyMode = new Compartment()
+const readOnlyExt = on => on
+  ? [EditorState.readOnly.of(true), EditorView.editorAttributes.of({ class: 'mmdv-read-only' })]
+  : []
 
 async function main() {
   const file = await window.mmdv.open()
@@ -143,6 +151,7 @@ async function main() {
         // An untitled file has no folder yet: save it first so the image has a home.
         imagePaste(view => hasPath || save(view)),
         trackDirty,
+        readOnlyMode.of(readOnlyExt(file.readOnly)),
       ],
     }),
   })
@@ -170,6 +179,7 @@ async function main() {
     setDirty(false)
   })
 
+  window.mmdv.onSetReadOnly(on => view.dispatch({ effects: readOnlyMode.reconfigure(readOnlyExt(on)) }))
   window.mmdv.onSaveRequest(() => save(view))
   window.mmdv.onToggleQuote(() => { toggleQuote(view); view.focus() })
 

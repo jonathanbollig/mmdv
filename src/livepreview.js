@@ -41,10 +41,14 @@ class CheckboxWidget extends WidgetType {
     box.checked = this.checked
     box.addEventListener('mousedown', e => {
       e.preventDefault()
+      if (view.state.readOnly) return
       const from = view.posAtDOM(box)
       const pos = from + view.state.sliceDoc(from, from + 20).indexOf('[') + 1
       view.dispatch({ changes: { from: pos, to: pos + 1, insert: this.checked ? ' ' : 'x' } })
     })
+    // The document decides the state: the browser's own toggle would show a
+    // change that read-only mode refused.
+    box.addEventListener('click', e => e.preventDefault())
     return box
   }
   ignoreEvent() { return true }
@@ -96,7 +100,7 @@ class ImageWidget extends WidgetType {
     const handle = wrap.appendChild(document.createElement('span'))
     handle.className = 'cm-image-handle'
     handle.addEventListener('pointerdown', e => {
-      if (e.button !== 0) return
+      if (e.button !== 0 || view.state.readOnly) return
       e.preventDefault()
       handle.setPointerCapture(e.pointerId)
       const startX = e.clientX, startW = img.getBoundingClientRect().width
@@ -368,8 +372,9 @@ function buildDecorations(view) {
   const hide = (from, to) => { if (to > from) add(hidden, from, to) }
   const text = node => state.sliceDoc(node.from, node.to)
 
+  // In read-only mode no line is active: everything stays rendered.
   const activeLines = new Set()
-  for (const r of state.selection.ranges) {
+  if (!state.readOnly) for (const r of state.selection.ranges) {
     const last = doc.lineAt(r.to).number
     for (let n = doc.lineAt(r.from).number; n <= last; n++) activeLines.add(n)
   }
@@ -546,6 +551,7 @@ const previewPlugin = ViewPlugin.fromClass(class {
     if (u.docChanged || u.viewportChanged || u.selectionSet ||
         syntaxTree(u.startState) !== syntaxTree(u.state) ||
         foldedRanges(u.startState) !== foldedRanges(u.state) ||
+        u.startState.readOnly !== u.state.readOnly ||
         u.startState.field(dirField) !== u.state.field(dirField))
       this.decorations = buildDecorations(u.view)
   }
@@ -566,7 +572,7 @@ function tableDecorations(state) {
       if (ref.name !== 'Table' && ref.name !== 'BlockMath') return containers.has(ref.name)
       const from = doc.lineAt(ref.from).from, to = doc.lineAt(ref.to).to
       if (from < fmEnd) return false
-      const active = state.selection.ranges.some(r => r.from <= to && r.to >= from)
+      const active = !state.readOnly && state.selection.ranges.some(r => r.from <= to && r.to >= from)
       if (ref.name === 'BlockMath') {
         const quoted = ref.node.parent?.name === 'Blockquote'
         const widget = new MathWidget(mathSource(state, ref.node), true, quoted)
@@ -586,6 +592,7 @@ const tableField = StateField.define({
   create: tableDecorations,
   update(decos, tr) {
     if (tr.docChanged || tr.selection || syntaxTree(tr.startState) !== syntaxTree(tr.state) ||
+        tr.startState.readOnly !== tr.state.readOnly ||
         tr.startState.field(dirField) !== tr.state.field(dirField))
       return tableDecorations(tr.state)
     return decos

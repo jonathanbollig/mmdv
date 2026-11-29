@@ -29,6 +29,7 @@ It's about 900 lines of code: [CodeMirror 6](https://codemirror.net/) for the ed
 - Dark theme with a centred, readable line width
 - Uses your Obsidian CSS snippets: the ones enabled in the vault the file is in (or else the vault Obsidian last had open) are loaded. The theme uses Obsidian's CSS variable and class names (`--h2-color`, `--h2-size`, `--file-line-width`, `--bold-weight`, `.cm-strong`, `.cm-inline-code`, ...), so snippets that set those apply; Obsidian-only parts are ignored. Snippets are read when a window opens
 - Your own CSS snippets, also without Obsidian: every `.css` file in `~/.config/mmdv/snippets/` (Linux) or `%APPDATA%\mmdv\snippets\` (Windows) is loaded after the vault's snippets. Right-click → *Open CSS Snippets Folder* creates and opens it
+- Read-only mode: right-click → *Read-Only Mode* blocks all edits and keeps every line rendered, like Obsidian's reading view. It applies to all windows and is remembered in `settings.json` in the same config folder
 
 ## Requirements
 

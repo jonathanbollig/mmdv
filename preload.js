@@ -35,5 +35,6 @@ contextBridge.exposeInMainWorld('mmdv', {
   onSaveAndClose: fn => ipcRenderer.on('save-and-close', fn),
   onSaveRequest: fn => ipcRenderer.on('save-request', fn),
   onToggleQuote: fn => ipcRenderer.on('toggle-quote', fn),
+  onSetReadOnly: fn => ipcRenderer.on('set-read-only', (e, on) => fn(on)),
   onFileChanged: fn => ipcRenderer.on('file-changed', (e, text) => fn(text)),
 })

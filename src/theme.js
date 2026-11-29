@@ -70,6 +70,9 @@ export const theme = EditorView.theme({
     cursor: 'nwse-resize', opacity: '0', transition: 'opacity 0.15s', touchAction: 'none',
   },
   '.cm-image-wrap:hover .cm-image-handle': { opacity: '1' },
+  // Read-only mode: no cursor, no resize handle, checkboxes don't look clickable.
+  '&.mmdv-read-only .cm-cursorLayer, &.mmdv-read-only .cm-image-handle': { display: 'none' },
+  '&.mmdv-read-only .cm-task-checkbox': { cursor: 'default' },
   '.cm-frontmatter': { color: c.dim, fontFamily: mono, fontSize: '0.8em' },
   '.cm-foldPlaceholder': { backgroundColor: c.code, border: 'none', color: c.dim, fontFamily: sans, fontSize: '0.85em', padding: '0 8px', margin: '0 6px', borderRadius: '4px' },
   '.cm-table': { fontFamily: mono, fontSize: '0.9em' },
