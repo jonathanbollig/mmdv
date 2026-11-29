@@ -1,4 +1,4 @@
-import { EditorState, EditorSelection, Compartment } from '@codemirror/state'
+import { EditorState, EditorSelection, Compartment, Annotation } from '@codemirror/state'
 import { EditorView, keymap, drawSelection } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search'
@@ -81,9 +81,17 @@ function imagePaste(ensureSaved) {
 
 // Read-only mode (right-click menu, remembered by main): no edits, and all
 // markdown stays rendered, like Obsidian's reading view.
+// The readOnly facet only stops typing and the commands that check it; some
+// (the markdown package's list Enter and Backspace) don't, so a filter drops
+// every document change except a reload of the file from disk.
 const readOnlyMode = new Compartment()
+const fromDisk = Annotation.define()
 const readOnlyExt = on => on
-  ? [EditorState.readOnly.of(true), EditorView.editorAttributes.of({ class: 'mmdv-read-only' })]
+  ? [
+      EditorState.readOnly.of(true),
+      EditorState.transactionFilter.of(tr => tr.docChanged && !tr.annotation(fromDisk) ? [] : tr),
+      EditorView.editorAttributes.of({ class: 'mmdv-read-only' }),
+    ]
   : []
 
 async function main() {
@@ -173,6 +181,7 @@ async function main() {
            old[old.length - 1 - end] === text[text.length - 1 - end]) end++
     const tr = view.state.update({
       changes: { from, to: old.length - end, insert: text.slice(from, text.length - end) },
+      annotations: fromDisk.of(true),
     })
     savedDoc = tr.newDoc
     view.dispatch(tr)
