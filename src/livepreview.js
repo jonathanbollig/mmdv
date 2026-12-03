@@ -156,6 +156,16 @@ class MathWidget extends WidgetType {
 
 function renderMath(el, tex, display) {
   katex.render(tex, el, { displayMode: display, throwOnError: false })
+  // KaTeX pins a \tag to the right edge with position: absolute, so a wide
+  // equation runs under its number. Put equation and tag into a 3-column grid
+  // instead (see .cm-math-tagged in theme.js): centred, never overlapping.
+  const tag = display && el.querySelector('.katex-html > .katex-tag')
+  if (!tag) return
+  const html = tag.parentNode, eq = document.createElement('span')
+  eq.className = 'cm-math-eq'
+  while (html.firstChild !== tag) eq.appendChild(html.firstChild)
+  html.insertBefore(eq, tag)
+  html.classList.add('cm-math-tagged')
 }
 
 // TeX source of an InlineMath or BlockMath node (between its MathMarks).

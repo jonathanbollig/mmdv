@@ -47,8 +47,17 @@ export const theme = EditorView.theme({
   '.cm-highlight': { backgroundColor: 'var(--text-highlight-bg)', color: c.bright, borderRadius: '2px' },
   '.cm-math-src': { fontFamily: mono, fontSize: '0.9em' },
   '.cm-math': { cursor: 'text' },
-  '.cm-math-block': { padding: '4px 0', overflowX: 'auto', cursor: 'text' },
+  // contain: a wide equation scrolls inside its block instead of widening the
+  // whole editor column (which pushed the equation number out of view).
+  '.cm-math-block': { padding: '4px 0', overflowX: 'auto', cursor: 'text', contain: 'inline-size' },
   '.cm-math-block .katex-display': { margin: '0.4em 0' },
+  '.cm-math-block .katex-display .katex-html.cm-math-tagged': {
+    display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'baseline',
+  },
+  '.cm-math-tagged > .cm-math-eq': { gridColumn: '2' },
+  '.cm-math-block .katex-display .katex-html.cm-math-tagged > .katex-tag': {
+    position: 'static', gridColumn: '3', justifySelf: 'end', paddingLeft: '1.5em',
+  },
   '.cm-math-block .katex-error, .cm-math .katex-error': { fontFamily: mono, fontSize: '0.88em' },
   '.cm-table-widget mark': { backgroundColor: 'rgba(255, 208, 0, 0.28)', color: c.bright, borderRadius: '2px' },
   '.cm-inline-code': { color: 'var(--code-normal, currentColor)', fontFamily: mono, fontSize: '0.88em', backgroundColor: c.code, borderRadius: '4px', padding: '0.1em 0.3em' },
@@ -110,6 +119,8 @@ export const theme = EditorView.theme({
   '.cm-textfield': { backgroundColor: c.bg, color: c.fg, border: '1px solid #3c3c46', borderRadius: '3px' },
   '.cm-button': { backgroundImage: 'none', backgroundColor: '#34343c', color: c.fg, border: '1px solid #44444e', borderRadius: '3px' },
   '.cm-panel.cm-search label': { color: c.fg },
+  '.cm-search-count': { display: 'inline-block', minWidth: '6.5em', margin: '0 6px', color: c.dim, fontSize: '90%' },
+  '.cm-search-count.cm-search-none': { color: '#ff5370' },
 }, { dark: true })
 
 // Obsidian's class names on top of the generated ones, for CSS snippets.

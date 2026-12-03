@@ -8,6 +8,7 @@ import { indentUnit, codeFolding, foldKeymap } from '@codemirror/language'
 import { theme, highlighting } from './theme.js'
 import { livePreview, baseDir, foldFrontmatter, foldPlaceholder } from './livepreview.js'
 import { Highlight, MathSyntax } from './syntax.js'
+import { searchBar } from './search.js'
 
 // Typing one of these with text selected wraps the selection instead of
 // replacing it. The selection stays on the inner text, so pressing `*` twice
@@ -143,6 +144,7 @@ async function main() {
         history(),
         drawSelection(),
         highlightSelectionMatches(),
+        searchBar,
         EditorView.lineWrapping,
         indentUnit.of('\t'),
         codeFolding(foldPlaceholder),
